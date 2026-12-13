@@ -43,6 +43,10 @@ spring:
           uri: http://cashflow-service-k8s.default.svc.cluster.local:1515/api/cashflow/
           predicates:
             - Path=/api/cashflow/**
+        - id: wealth-service
+          uri: http://wealth-service-k8s.default.svc.cluster.local:1616/api/wealth/
+          predicates:
+            - Path=/api/wealth/**
 management:
   endpoints:
     web:

@@ -1,0 +1,66 @@
+#Apply the environment dependency
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: wealth-config
+  labels:
+    app: wealth-app
+data:
+  SERVICE_PORT: "1616"
+  MYSQL_HOST: "mysql-service-k8s.default.svc.cluster.local"
+  MYSQL_PORT: "3306"
+  MYSQL_DATABASE: "wealth"
+  SERVICE_NAME: "wealth-service-k8s.default.svc.cluster.local"
+
+---
+
+# Apply the deployment
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: wealth-deployment-k8s
+spec:
+  selector:
+    matchLabels:
+      app: wealth-app
+  replicas: 1
+  template:
+    metadata:
+      labels:
+        app: wealth-app
+    spec:
+      containers:
+        - name: wealth-app
+          image: localhost:5000/wealth-service:latest
+          envFrom:
+            - configMapRef:
+                name: wealth-config
+          env:
+            - name: MYSQL_USER
+              valueFrom:
+                secretKeyRef:
+                  key: username
+                  name: mysql-user-secret
+            - name: MYSQL_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  key: password
+                  name: mysql-user-secret
+          imagePullPolicy: Always
+          ports:
+            - containerPort: 1616
+
+---
+
+# Adding the service
+apiVersion: v1
+kind: Service
+metadata:
+  name: wealth-service-k8s
+spec:
+  selector:
+    app: wealth-app
+  ports:
+    - port: 1616
+      targetPort: 1616
+  type: ClusterIP

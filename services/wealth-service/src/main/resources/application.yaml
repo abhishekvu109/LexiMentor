@@ -1,0 +1,71 @@
+spring:
+  profiles:
+    active: dev
+  datasource:
+    username: ${MYSQL_USER:abhishek}
+    password: ${MYSQL_PASSWORD:abhishek}
+    url: jdbc:mysql://${MYSQL_HOST:localhost}:${MYSQL_PORT:3306}/${MYSQL_DATABASE:wealth}?createDatabaseIfNotExist=true
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    hikari:
+      idle-timeout: 60000
+      maximum-pool-size: 20
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: false
+    open-in-view: false
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.MySQLDialect
+  jackson:
+    serialization:
+      write-dates-as-timestamps: false
+    default-property-inclusion: non_null
+  application:
+    name: wealth-service
+server:
+  port: ${SERVICE_PORT:1616}
+
+# ---------------------------------------------------------------------------
+# Advisor assumptions. These drive allocation targets, recommendations and
+# projections. They are deliberately config, not code: tune them to taste.
+# ---------------------------------------------------------------------------
+wealth:
+  advisor:
+    # Equity target = (100 - age) + risk adjustment, clamped to [min, max].
+    equity-base: 100
+    equity-min-percent: 20
+    equity-max-percent: 80
+    risk-adjustment:
+      CONSERVATIVE: -15
+      MODERATE: 0
+      AGGRESSIVE: 15
+    gold-target-percent: 10
+    # Used when the investor profile has no birth year.
+    default-age: 35
+    rebalance-band-percent: 5
+    default-emergency-fund-months: 6
+    # Savings/cash above (emergency need x this multiplier) is flagged as idle.
+    idle-cash-multiplier: 1.5
+    # Loans at or above this annual rate should be prepaid before investing.
+    high-interest-debt-rate: 12
+    # EMIs above this share of monthly income are flagged.
+    max-emi-to-income-percent: 40
+    # DICGC insures bank deposits up to this amount per depositor per bank.
+    deposit-insurance-limit: 500000
+    single-stock-concentration-percent: 10
+    alternative-cap-percent: 5
+    maturity-alert-days: 45
+    default-inflation-percent: 6
+    # Expected long-run annual returns (nominal %) used by goals and projections.
+    expected-return:
+      EQUITY: 11
+      DEBT: 7
+      GOLD: 8
+      CASH: 3.5
+      REAL_ESTATE: 6
+      ALTERNATIVE: 0
+  snapshot:
+    # Net-worth snapshot for every user on the 1st of each month, 06:00.
+    cron: "0 0 6 1 * *"
+    enabled: true

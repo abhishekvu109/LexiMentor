@@ -1,0 +1,72 @@
+### Wealth service sample requests (IntelliJ HTTP client). Via gateway use http://localhost:8085
+@host = http://localhost:1616
+@user = abhi
+
+### 1. Profile: drives target allocation, emergency fund and surplus
+PUT {{host}}/api/wealth/profile
+Content-Type: application/json
+
+{"username": "{{user}}", "birthYear": 1993, "riskAppetite": "MODERATE", "monthlyExpenses": 60000, "emergencyFundMonths": 6, "dependents": 1}
+
+### 2. Income sources (amount per occurrence; monthlyEquivalent is computed)
+POST {{host}}/api/wealth/incomes/income
+Content-Type: application/json
+
+[
+  {"username": "{{user}}", "name": "Salary", "incomeType": "SALARY", "amount": 250000, "frequency": "MONTHLY"},
+  {"username": "{{user}}", "name": "Annual bonus", "incomeType": "BONUS", "amount": 300000, "frequency": "ANNUAL"}
+]
+
+### 3. Goal (target in today's money; copy the returned refId into an asset's goalRefId to earmark it)
+POST {{host}}/api/wealth/goals/goal
+Content-Type: application/json
+
+[{"username": "{{user}}", "name": "House down payment", "targetAmount": 4000000, "targetDate": "2030-12-31", "priority": "ESSENTIAL"}]
+
+### 4. Assets. FD value is computed from rate + dates when currentValue is omitted.
+POST {{host}}/api/wealth/assets/asset
+Content-Type: application/json
+
+[
+  {"username": "{{user}}", "name": "HDFC Savings", "assetType": "SAVINGS_ACCOUNT", "institution": "HDFC Bank", "currentValue": 450000},
+  {"username": "{{user}}", "name": "SBI FD", "assetType": "FIXED_DEPOSIT", "institution": "SBI", "investedAmount": 300000, "interestRate": 7.1, "startDate": "2025-11-20", "maturityDate": "2026-11-20"},
+  {"username": "{{user}}", "name": "Flexi Cap Fund", "assetType": "MUTUAL_FUND", "mutualFundCategory": "EQUITY_FLEXI_CAP", "investedAmount": 600000, "units": 8000, "unitPrice": 92.5, "monthlyContribution": 20000},
+  {"username": "{{user}}", "name": "Balanced Advantage Fund", "assetType": "MUTUAL_FUND", "mutualFundCategory": "HYBRID_BALANCED_ADVANTAGE", "investedAmount": 200000, "currentValue": 231000},
+  {"username": "{{user}}", "name": "PPF", "assetType": "PPF", "investedAmount": 550000, "currentValue": 720000, "monthlyContribution": 12500},
+  {"username": "{{user}}", "name": "EPF", "assetType": "EPF", "currentValue": 1150000, "monthlyContribution": 21600},
+  {"username": "{{user}}", "name": "NPS Tier 1", "assetType": "NPS", "equityPercent": 75, "investedAmount": 300000, "currentValue": 365000},
+  {"username": "{{user}}", "name": "SGB", "assetType": "SOVEREIGN_GOLD_BOND", "investedAmount": 100000, "units": 20, "unitPrice": 9800}
+]
+
+### 5. Liabilities
+POST {{host}}/api/wealth/liabilities/liability
+Content-Type: application/json
+
+[{"username": "{{user}}", "name": "Car loan", "liabilityType": "CAR_LOAN", "lender": "HDFC Bank", "outstandingAmount": 420000, "interestRate": 9.2, "emi": 15500}]
+
+### 6. Monthly NAV / balance refresh (replace refId)
+PATCH {{host}}/api/wealth/assets/asset/valuations
+Content-Type: application/json
+
+[{"refId": "REPLACE_ME", "unitPrice": 95.1, "additionalInvestment": 20000}]
+
+### 7. Search (type = assetType / incomeType / liabilityType / goal priority)
+POST {{host}}/api/wealth/assets/asset/search
+Content-Type: application/json
+
+{"username": "{{user}}", "type": "MUTUAL_FUND"}
+
+### 8. The wealth map
+GET {{host}}/api/wealth/dashboard?username={{user}}&projectionYears=15
+
+### 9. Just the advice
+GET {{host}}/api/wealth/dashboard/recommendations?username={{user}}
+
+### 10. Where should this month's surplus go?
+GET {{host}}/api/wealth/dashboard/surplus-plan?username={{user}}
+
+### 11. Record today's net worth (also automatic on the 1st of every month)
+POST {{host}}/api/wealth/snapshots?username={{user}}
+
+### 12. Net-worth history
+GET {{host}}/api/wealth/snapshots?username={{user}}&from=2026-01-01
