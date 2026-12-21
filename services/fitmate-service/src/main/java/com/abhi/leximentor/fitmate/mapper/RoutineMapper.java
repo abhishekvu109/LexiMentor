@@ -65,6 +65,7 @@ public interface RoutineMapper {
     @Mapping(target = "workoutDate",  source = "entity.routineDate", qualifiedByName = "routineDateToString")
     @Mapping(target = "status",       source = "entity.status",      qualifiedByName = "routineStatusToString")
     @Mapping(target = "training",     source = "entity.training")
+    @Mapping(target = "name",         source = "entity.name")
     @Mapping(target = "drills",       source = "drills")
     RoutineDTO toDto(Routine entity, List<DrillDTO> drills);
 
@@ -86,6 +87,7 @@ public interface RoutineMapper {
     @Mapping(target = "routineDate",      source = "dto.workoutDate", qualifiedByName = "routineDateFromDashFormat")
     @Mapping(target = "training",         source = "training")
     @Mapping(target = "drills",           ignore = true)   // set by service after creation
+    @Mapping(target = "name",             source = "dto.name")
     @Mapping(target = "description",      source = "dto.description")
     @Mapping(target = "burntCalories",    source = "dto.burntCalories")
     @Mapping(target = "durationInMinutes",source = "dto.durationInMinutes")
@@ -110,6 +112,7 @@ public interface RoutineMapper {
     @Mapping(target = "routineDate",      source = "dto.workoutDate", qualifiedByName = "routineDateFromSlashFormat")
     @Mapping(target = "training",         source = "training")
     @Mapping(target = "drills",           source = "drills")
+    @Mapping(target = "name",             source = "dto.name")
     @Mapping(target = "description",      source = "dto.description")
     @Mapping(target = "burntCalories",    source = "dto.burntCalories")
     @Mapping(target = "durationInMinutes",source = "dto.durationInMinutes")

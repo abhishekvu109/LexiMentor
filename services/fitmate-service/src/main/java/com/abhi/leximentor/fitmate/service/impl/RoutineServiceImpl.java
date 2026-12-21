@@ -16,6 +16,7 @@ import com.abhi.leximentor.fitmate.mapper.DrillMapper;
 import com.abhi.leximentor.fitmate.mapper.RoutineMapper;
 import com.abhi.leximentor.fitmate.repository.*;
 import com.abhi.leximentor.fitmate.service.RoutineService;
+import com.abhi.leximentor.fitmate.util.FitmateUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections4.CollectionUtils;
@@ -109,17 +110,33 @@ public class RoutineServiceImpl implements RoutineService {
     public RoutineDTO update(RoutineDTO routineDTO) throws ServerException.EntityObjectNotFound {
         Routine routine = routineRepository.findByRefId(Long.parseLong(routineDTO.getRefId()));
         if (routine == null) throw new ServerException().new EntityObjectNotFound(LogConstants.ENTITY_NOT_FOUND);
-        routine.setDescription(routineDTO.getDescription());
-        routine.setStatus(Status.RoutineStatus.toInt(routineDTO.getStatus()));
-        routine.setDurationInMinutes(routineDTO.getDurationInMinutes());
-        routine.setBurntCalories(routineDTO.getBurntCalories());
+        // Partial update: callers send only what they change (the editor sends name/date/drills,
+        // "Start session" sends only status), so a missing field keeps its stored value.
+        if (routineDTO.getName() != null) routine.setName(StringUtils.trimToNull(routineDTO.getName()));
+        if (routineDTO.getDescription() != null) routine.setDescription(routineDTO.getDescription());
+        if (StringUtils.isNotBlank(routineDTO.getWorkoutDate()))
+            routine.setRoutineDate(FitmateUtil.getLocalDateFromString("yyyy-MM-dd", routineDTO.getWorkoutDate().substring(0, Math.min(10, routineDTO.getWorkoutDate().length()))));
+        if (StringUtils.isNotBlank(routineDTO.getStatus()))
+            routine.setStatus(Status.RoutineStatus.toInt(routineDTO.getStatus()));
+        if (routineDTO.getDurationInMinutes() > 0) routine.setDurationInMinutes(routineDTO.getDurationInMinutes());
+        if (routineDTO.getBurntCalories() > 0) routine.setBurntCalories(routineDTO.getBurntCalories());
         if (routineDTO.getDrills() != null) {
             List<Drill> existing = drillRepository.findByRoutine(routine.getRefId());
             List<Drill> drills = new LinkedList<>();
             routineDTO.getDrills().forEach(dto -> {
                 Drill drill = StringUtils.isNotEmpty(dto.getRefId())
                         ? drillRepository.findByRefId(Long.parseLong(dto.getRefId()))
-                        : drillMapper.toEntity(dto);
+                        : null;
+                if (drill == null) {
+                    drill = drillMapper.toEntity(dto);
+                } else {
+                    // Existing set: apply the edited values, not just re-attach it.
+                    drill.setMeasurementUnit(dto.getMeasurementUnit());
+                    drill.setMeasurement(dto.getMeasurement());
+                    drill.setUnit(dto.getUnit());
+                    drill.setRepetition(dto.getRepetition());
+                    drill.setNotes(dto.getNotes());
+                }
                 Exercise exercise = exerciseRepository.findByRefId(Long.parseLong(dto.getExercise().getRefId()));
                 if (exercise == null) throw new ServerException().new InternalError("The exercise object is not found.");
                 drill.setExercise(exercise);
@@ -134,8 +151,17 @@ public class RoutineServiceImpl implements RoutineService {
             List<Drill> toRemove = existing.stream()
                     .filter(drill -> !incomingRefIds.contains(drill.getRefId()))
                     .toList();
+            // Mutate the managed collection in place: replacing it breaks orphanRemoval
+            // ("collection ... was no longer referenced by the owning entity instance").
+            if (routine.getDrills() == null) {
+                routine.setDrills(drills);
+            } else {
+                routine.getDrills().clear();
+                routine.getDrills().addAll(drills);
+            }
+            // Older drills may only be linked via routine_id (not routineObj), so orphan removal
+            // won't catch them; delete those explicitly.
             if (!toRemove.isEmpty()) drillRepository.deleteAll(toRemove);
-            routine.setDrills(drills);
         }
         return routineMapper.toDto(routineRepository.save(routine));
     }

@@ -31,6 +31,9 @@ public class Routine {
     @Column(name = "ref_id", unique = true)
     private long refId;
 
+    @Column(name = "name")
+    private String name;
+
     @Column(name = "description", columnDefinition = "TEXT")
     private String description;
 
