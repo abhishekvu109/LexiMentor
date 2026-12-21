@@ -15,6 +15,7 @@ import java.util.List;
 public class RoutineDTO {
     private String refId;
     private String key;
+    private String name;
     private String description;
     private String status;
     private String workoutDate;
